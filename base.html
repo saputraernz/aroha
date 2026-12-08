@@ -1,0 +1,98 @@
+{#
+  Variabel yang dipakai:
+  title     judul halaman
+  page      halaman publik: 'beranda', 'love-language', 'tentang', 'tes', 'hasil'
+  splash    True untuk memasang animasi pembuka (beranda)
+  hide_cta  True untuk menyembunyikan tombol "Mulai tes" di header,
+            dipakai di halaman yang sudah punya tombol utamanya sendiri supaya tidak dobel.
+  scripts   daftar file JS di folder static
+#}
+{%- set area = area or 'publik' -%}
+{%- set page = page or '' -%}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title or 'Aroha – Tes Love Language' }}</title>
+<meta name="description" content="Aroha adalah tes love language untuk kamu dan pasangan, lengkap dengan gambaran kualitas komunikasi kalian.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23d6336c' d='M16 28C3 19 4 8 11 6.5c3-.6 4.5 1.5 5 3 .5-1.5 2-3.6 5-3 7 1.5 8 12.5-5 21.5z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="{{ asset('css/style.css') }}">
+<script>
+// Menu HP aktif hanya kalau JavaScript jalan.
+document.documentElement.classList.add('nav-js');
+{% if splash %}
+// Animasi pembuka tampil setiap beranda dibuka atau dimuat ulang, tapi dilewati kalau datang dari halaman lain
+// di situs ini atau kalau efek animasi di perangkat dimatikan. Pakai /?intro=1 untuk memaksa tampil.
+try {
+  var asal = document.referrer ? new URL(document.referrer).host : '';
+  var lewati = (asal === location.host && !/[?&]intro=1/.test(location.search)) || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.documentElement.classList.add(lewati ? 'no-splash' : 'splashing');
+} catch (e) { document.documentElement.classList.add('no-splash'); }
+{% endif %}
+</script>
+</head>
+<body class="area-{{ area }}{% if page %} page-{{ page }}{% endif %}">
+{% block splash %}{% endblock %}
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="{{ url_for('beranda') }}">
+      <span>Aroha<span class="heart" aria-hidden="true">♥</span></span>
+    </a>
+      <nav class="menu" id="menu-utama" aria-label="Menu utama">
+        {% for key, label, ep in [('beranda', 'Beranda', 'beranda'), ('love-language', 'Lima Love Language', 'halaman_love_language'), ('tentang', 'Tentang', 'tentang')] %}
+          <a href="{{ url_for(ep) }}"{% if key == page %} aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+      {% if not hide_cta %}
+        <a class="btn primary top-cta" href="{{ url_for('konsultasi') }}">Mulai tes</a>
+      {% endif %}
+      <button class="menu-btn" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="menu-utama"><span></span></button>
+  </div>
+</header>
+<main>
+{{ show_flash() }}
+{% block content %}{% endblock %}
+</main>
+{%- set asal_kampus = [credit.prodi, credit.kampus] | select | join(', ') %}
+<footer class="site">
+  <div class="site-inner">
+    <div>
+      <p class="site-brand">Aroha<span aria-hidden="true">♥</span></p>
+      <p><i>Aroha</i> artinya cinta dalam bahasa Māori. Tes ini membantu kamu mengenali love language kamu dan pasangan, juga kualitas komunikasi kalian.</p>
+    </div>
+    <div>
+      <h2>Menu</h2>
+      <ul>
+        <li><a href="{{ url_for('beranda') }}">Beranda</a></li>
+        <li><a href="{{ url_for('halaman_love_language') }}">Lima Love Language</a></li>
+        <li><a href="{{ url_for('tentang') }}">Tentang</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Credit</h2>
+      {% if credit_nama %}<p>Dibuat oleh {{ credit_nama }}</p>{% endif %}
+      {% if asal_kampus %}<p>{{ asal_kampus }}</p>{% endif %}
+      <p><a href="{{ url_for('tentang') }}#tim">Lihat credit lengkap</a></p>
+    </div>
+    <p class="site-note">Hasil tes menunjukkan kecenderungan, bukan diagnosis psikologis. Dihitung dengan sistem pakar metode forward chaining dan certainty factor.{% if credit.tahun %} © {{ credit.tahun }} Aroha.{% endif %}</p>
+  </div>
+</footer>
+<script>
+(function () {
+  var btn = document.querySelector('.menu-btn');
+  if (!btn) return;
+  var header = document.querySelector('header.top');
+  btn.addEventListener('click', function () {
+    var open = header.toggleAttribute('data-open');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
+  });
+})();
+</script>
+{% for s in scripts or [] %}
+<script src="{{ asset(s) }}"></script>
+{% endfor %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

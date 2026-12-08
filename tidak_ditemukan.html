@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="card stack center">
+  <h2>{{ title or 'Hasil tidak ditemukan' }}</h2>
+  <p class="muted">{{ pesan or 'Link hasilnya nggak valid atau terpotong. Coba salin ulang link lengkapnya, atau ikut tes lagi.' }}</p>
+  <div><a class="btn primary" href="{{ url_for('konsultasi') }}">Ikut tes</a></div>
+</section>
+{% endblock %}

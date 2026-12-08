@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{# Animasi pembuka + musik. Waktunya diatur di static/css/style.css (bagian "Animasi pembuka") dan di script di bawah. #}
+{% block splash %}
+<div class="splash" id="splash" aria-label="Animasi pembuka">
+  {{ ilustrasi_peluk }}
+  <p class="splash-word">Aroha<span aria-hidden="true">♥</span></p>
+  <p class="splash-load" aria-hidden="true">Memuat cinta… <b>0</b>%</p>
+  <div class="splash-prompt"><b>Ketuk untuk mulai</b><span>♪ dengan musik</span></div>
+  <button type="button" class="splash-skip">Lewati</button>
+  <audio id="splash-audio" src="{{ asset('audio/backsound.mp3') }}" preload="auto"></audio>
+</div>
+<script>
+(function () {
+  var s = document.getElementById('splash');
+  var root = document.documentElement;
+  if (!s) return;
+  if (root.classList.contains('no-splash')) { s.remove(); return; }
+  var audio = document.getElementById('splash-audio');
+  var angka = s.querySelector('.splash-load b');
+  var mulaiPada = 0, sudahMulai = false;
+  var DETIK_SELESAI = 9.0;                       // kapan transisi ke beranda dimulai
+  var LOAD_MULAI = 3.5, LOAD_LAMA = 3.4;         // persen loading mengikuti hati kecil yang mengisi
+
+  function kecilkanSuara(ms) {
+    if (!audio || audio.paused) return;
+    var awal = audio.volume, t0 = performance.now();
+    (function turun(n) {
+      var k = Math.min(1, (n - t0) / ms);
+      audio.volume = awal * (1 - k);
+      if (k < 1) requestAnimationFrame(turun); else audio.pause();
+    })(t0);
+  }
+  function selesai(cepat) {
+    if (s.classList.contains('leaving')) return;
+    s.classList.add('leaving');
+    if (cepat) s.classList.add('fast');
+    root.classList.add('revealing');
+    root.classList.remove('splashing');
+    kecilkanSuara(cepat ? 400 : 1200);
+    setTimeout(function () { s.remove(); root.classList.remove('revealing'); }, cepat ? 700 : 1400);
+  }
+  function jalan(n) {
+    var t = (n - mulaiPada) / 1000;
+    angka.textContent = Math.round(Math.max(0, Math.min(1, (t - LOAD_MULAI) / LOAD_LAMA)) * 100);
+    if (t >= DETIK_SELESAI) { selesai(false); return; }
+    requestAnimationFrame(jalan);
+  }
+  function mulai() {
+    if (sudahMulai) return;
+    sudahMulai = true;
+    s.classList.add('play');
+    mulaiPada = performance.now();
+    requestAnimationFrame(jalan);
+  }
+  // Browser biasanya menahan musik sampai pengunjung mengetuk layar.
+  // Coba putar langsung; kalau ditahan, tampilkan "Ketuk untuk mulai".
+  if (audio) {
+    audio.volume = 0.8;
+    var coba = audio.play();
+    if (coba && coba.then) coba.then(mulai).catch(function () { s.classList.add('ask'); });
+    else mulai();
+  } else mulai();
+  s.addEventListener('click', function (e) {
+    if (e.target.closest('.splash-skip')) { selesai(true); return; }
+    if (!sudahMulai) { if (audio) audio.play().catch(function () {}); mulai(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') selesai(true);
+    else if (!sudahMulai && (e.key === 'Enter' || e.key === ' ')) { if (audio) audio.play().catch(function () {}); mulai(); }
+  });
+})();
+</script>
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="hero-text">
+    <h1>Kamu paling ngerasa disayang lewat apa?</h1>
+    <p class="lead">Ada yang luluh dipuji, ada yang cukup ditemani, ada yang langsung meleleh kalau dibantu tanpa diminta. Aroha bantu kamu mengenali love language kamu, menebak love language pasanganmu, dan melihat seberapa nyambung komunikasi kalian.</p>
+    <a class="btn primary big" href="{{ url_for('konsultasi') }}">Mulai tes</a>
+    <p class="hero-meta">{{ jumlah_soal }} pertanyaan, kira-kira 12 menit. Gratis dan tanpa daftar.</p>
+  </div>
+  <div class="hero-art">{{ ilustrasi_duo }}</div>
+</section>
+
+<section class="stack" style="gap:28px">
+  <div class="section-head">
+    <h2>Cara kerjanya</h2>
+  </div>
+  <ol class="steps3">
+    <li>
+      <h3>Ceritakan hubunganmu</h3>
+      <p>Status, LDR atau nggak, sudah berapa lama, dan seberapa sering kalian chat.</p>
+    </li>
+    <li>
+      <h3>Jawab pertanyaannya</h3>
+      <p>40 tentang kamu, 40 tentang pasanganmu, dan 8 soal komunikasi kalian. Nggak ada jawaban yang salah.</p>
+    </li>
+    <li>
+      <h3>Lihat hasilnya</h3>
+      <p>Love language kamu dan pasangan, kecocokan kalian, kualitas komunikasi, dan saran yang bisa langsung dicoba.</p>
+    </li>
+  </ol>
+</section>
+
+<section class="stack" style="gap:28px">
+  <div class="section-head">
+    <h2>Lima love language</h2>
+    <p class="muted">Konsep dari Gary Chapman. Kebanyakan orang punya satu atau dua yang paling terasa.</p>
+  </div>
+  <ul class="ll-strip">
+    {% for k in love_language %}
+      <li><a href="{{ url_for('halaman_love_language') }}#{{ k.kode | lower }}">
+        {{ ll_svg(k.kode) }}
+        <strong>{{ k.nama }}</strong>
+        <span>{{ konten_ll.get(k.kode, {}).get('ringkas', '') }}</span>
+      </a></li>
+    {% endfor %}
+  </ul>
+  <p><a class="text-link" href="{{ url_for('halaman_love_language') }}">Baca penjelasan tiap love language</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% set title = 'Lima Love Language – Aroha' %}
+{% block content %}
+<section class="page-head">
+  <h1>Lima love language</h1>
+  <p class="lead">Love language adalah cara seseorang paling merasa disayang. Konsep ini dikenalkan Gary Chapman lewat buku <i>The Five Love Languages</i>. Setiap orang bisa merasakan kelimanya, tapi biasanya ada satu atau dua yang paling kuat.</p>
+  <nav class="jump" aria-label="Lompat ke love language">
+    {% for k in love_language %}<a href="#{{ k.kode | lower }}">{{ k.nama }}</a>{% endfor %}
+  </nav>
+</section>
+
+<section class="ll-items">
+  {% for k in love_language %}{% set isi = konten_ll.get(k.kode) %}
+    <article class="ll-item" id="{{ k.kode | lower }}">
+      <div class="ll-name">
+        {{ ll_svg(k.kode) }}
+        <h2>{{ k.nama }}</h2>
+        <p class="tag">{{ ll_tagline(k.kode) }}</p>
+      </div>
+      <div class="ll-cols">
+        <p class="ll-desc">{{ k.deskripsi }}</p>
+        {% if isi %}
+          <div>
+            <h3>Kamu merasa disayang kalau</h3>
+            <ul>{% for t in isi.rasa %}<li>{{ t }}</li>{% endfor %}</ul>
+          </div>
+          <div>
+            <h3>Cara menyayanginya</h3>
+            <ul>{% for t in isi.cara %}<li>{{ t }}</li>{% endfor %}</ul>
+          </div>
+          <div>
+            <h3>Yang sebaiknya dihindari</h3>
+            <ul>{% for t in isi.hindari %}<li>{{ t }}</li>{% endfor %}</ul>
+          </div>
+        {% endif %}
+      </div>
+    </article>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% set title = 'Tentang – Aroha' %}
+{% block content %}
+<section class="page-head">
+  <h1>Tentang Aroha</h1>
+  <p class="lead">Aroha adalah sistem pakar berbasis web untuk mengenali love language kamu dan pasangan, sekaligus melihat kualitas komunikasi kalian. Namanya diambil dari bahasa Māori, artinya cinta.</p>
+</section>
+
+<section class="about">
+  <div class="about-row">
+    <h2>Cara sistem ini bekerja</h2>
+    <div class="about-body">
+      <ol>
+        <li><b>Jawabanmu jadi fakta.</b> Setiap pernyataan dijawab dengan skala 1 sampai 5, dari sangat tidak sesuai sampai sangat sesuai.</li>
+        <li><b>Fakta dicocokkan dengan aturan.</b> Dengan metode <i>forward chaining</i>, setiap jawaban memicu aturan yang mengarah ke satu love language.</li>
+        <li><b>Tingkat keyakinan dihitung.</b> Dengan metode <i>certainty factor</i>, setiap jawaban punya bobot. Bobot-bobot itu digabung jadi satu nilai keyakinan untuk tiap love language.</li>
+        <li><b>Kesimpulan ditarik.</b> Love language dengan keyakinan tertinggi jadi hasilmu. Kalau selisihnya tipis, dipilih yang total skor jawabannya lebih besar. Hasilmu lalu dibandingkan dengan love language pasanganmu. Kualitas komunikasi dihitung terpisah dari delapan pernyataan.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="about-row">
+    <h2>Yang perlu diingat</h2>
+    <div class="about-body">
+      <ul>
+        <li>Hasil tes menunjukkan kecenderungan, bukan diagnosis psikologis.</li>
+        <li>Love language pasangan dihitung dari jawabanmu tentang dia, jadi itu sudut pandangmu. Supaya lebih yakin, ajak dia ikut tes juga.</li>
+        <li>Bobot keyakinan tiap pernyataan disusun dari kajian literatur.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="about-row" id="tim">
+    <h2>Tim pembuat</h2>
+    <div class="about-body">
+      <dl class="credit">
+        {% if credit_nama %}
+          <dt>Dibuat oleh</dt>
+          <dd>{{ credit_nama }}</dd>
+        {% endif %}
+        {% for key, label in [('prodi', 'Program studi'), ('kampus', 'Kampus'), ('matkul', 'Mata kuliah'), ('dosen', 'Dosen'), ('tahun', 'Tahun')] %}
+          {% if (credit[key] or '') | trim %}<dt>{{ label }}</dt><dd>{{ credit[key] }}</dd>{% endif %}
+        {% endfor %}
+      </dl>
+    </div>
+  </div>
+
+  <div class="about-row">
+    <h2>Referensi</h2>
+    <div class="about-body">
+      <ol class="refs">
+        <li>Chapman, G. (1992). <i>The Five Love Languages</i>.</li>
+        <li>Caniago, D. P., Tan, V., Pakpahan, S. S. S., Susyantika, S. A., Sulthony, M. R., &amp; Aswirawan, M. Y. M. S. K. (2026). Sistem Pakar Analisis Love Language untuk Menilai Kualitas Komunikasi Pasangan Milenial Menggunakan Forward Chaining dan Certainty Factor. <i>CoSciTech</i>, 7(1), 177–187. https://doi.org/10.37859/coscitech.v7i1.10598</li>
+        <li>Coy, A. E., &amp; Rodriguez, L. M. (2023). Affection preference, enactment, and relationship satisfaction: A dyadic analysis of love languages. <i>Journal of Marital and Family Therapy</i>, 49(4), 741–761. https://doi.org/10.1111/jmft.12655</li>
+        <li>Fletcher, G. J. O., &amp; Kerr, P. S. G. (2010). Through the eyes of love: Reality and illusion in intimate relationships. <i>Psychological Bulletin</i>, 136(4), 627–658. https://doi.org/10.1037/a0019792</li>
+        <li>Impett, E. A., Park, H. G., &amp; Muise, A. (2024). Popular Psychology Through a Scientific Lens: Evaluating Love Languages From a Relationship Science Perspective. <i>Current Directions in Psychological Science</i>.</li>
+        <li>Mostova, O., Stolarski, M., &amp; Matthews, G. (2022). I love the way you love me: Responding to partner's love language preferences boosts satisfaction in romantic heterosexual couples. <i>PLOS ONE</i>. https://doi.org/10.1371/journal.pone.0269429</li>
+      </ol>
+    </div>
+  </div>
+</section>
+{% endblock %}

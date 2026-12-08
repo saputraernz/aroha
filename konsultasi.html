@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% set title = 'Mulai tes – Aroha' %}
+
+{% block content %}
+{% macro seg(name, value, label, checked) -%}
+<input type="radio" name="{{ name }}" id="f-{{ name }}-{{ value }}" value="{{ value }}"{% if checked %} checked{% endif %}><label for="f-{{ name }}-{{ value }}">{{ label }}</label>
+{%- endmacro %}
+<form id="quiz" class="quiz" method="post" action="{{ url_for('proses') }}" novalidate data-total="{{ total }}" data-halaman="{{ halaman | length }}">
+
+  <!-- Panel progres: di laptop ada di samping, di HP jadi baris di atas pertanyaan -->
+  <aside class="quiz-side" aria-label="Progres tes">
+    <div class="quiz-meta"><span id="q-counter">Sebelum mulai</span><span id="q-percent">0%</span></div>
+    <div class="progress" aria-hidden="true"><div id="q-bar"></div></div>
+    <ol class="bagian" id="q-bagian">
+      {% for b, label in nama_bagian.items() if jumlah_bagian.get(b) %}
+        <li data-bagian="{{ b }}"><span>{{ label }}</span><span class="n">0/{{ jumlah_bagian[b] }}</span></li>
+      {% endfor %}
+    </ol>
+  </aside>
+
+  <div class="quiz-main">
+
+  <!-- Langkah 0: data hubungan -->
+  <section class="q-step active" data-step="0" data-bagian="awal">
+    <div class="stack">
+      <h2>Sebelum mulai, ceritakan hubunganmu dulu</h2>
+      <p class="muted">Ini dipakai untuk menyesuaikan saran di akhir.</p>
+    </div>
+    <div class="form-grid">
+      <div class="field full">
+        <label for="f-nama">Nama panggilan</label>
+        <input id="f-nama" name="nama" maxlength="80" placeholder="Boleh dikosongin" autocomplete="nickname">
+      </div>
+      <div class="field full">
+        <span class="field-label">Status hubungan</span>
+        <div class="seg">{{ seg('status', 'pacaran', 'Pacaran', true) }}{{ seg('status', 'tunangan', 'Tunangan', false) }}{{ seg('status', 'menikah', 'Menikah', false) }}</div>
+      </div>
+      <div class="field">
+        <span class="field-label">Lagi LDR?</span>
+        <div class="seg">{{ seg('ldr', 'tidak', 'Nggak', true) }}{{ seg('ldr', 'ya', 'Iya, LDR', false) }}</div>
+      </div>
+      <div class="field">
+        <span class="field-label">Seberapa sering chat?</span>
+        <div class="seg">{{ seg('chat', 'rendah', 'Jarang', false) }}{{ seg('chat', 'sedang', 'Lumayan', true) }}{{ seg('chat', 'tinggi', 'Sering banget', false) }}</div>
+      </div>
+      <div class="field">
+        <label for="f-durasi">Udah jalan berapa bulan?</label>
+        <input id="f-durasi" name="durasi" type="number" min="0" max="600" inputmode="numeric" placeholder="misalnya 18">
+      </div>
+    </div>
+    <div class="q-nav">
+      <button type="button" class="btn primary" data-next style="margin-left:auto">Mulai pertanyaan</button>
+    </div>
+  </section>
+
+  <!-- Halaman pertanyaan: tiap halaman berisi 8 pertanyaan (ubah PER_HALAMAN di app.py kalau mau jumlah lain) -->
+  {% set ns = namespace(prev=None) %}
+  {% for hal in halaman %}{% set jenis = hal.bagian %}
+    {% if jenis != ns.prev and ns.prev is not none %}
+    <section class="q-step final" data-break="{{ jenis }}" data-bagian="{{ jenis }}">
+      <h2>{{ 'Sekarang giliran pasanganmu' if jenis == 'pasangan' else 'Terakhir, soal komunikasi kalian' }}</h2>
+      <p class="lead">{% if jenis == 'pasangan' %}{{ jumlah_bagian['pasangan'] }} pertanyaan berikutnya tentang dia. Jawab dari yang kamu lihat dan rasakan sehari-hari. Dari situ sistem menebak love language pasanganmu.{% else %}Tinggal {{ jumlah_bagian['kom'] }} pertanyaan soal cara kalian ngobrol dan saling mengerti.{% endif %}</p>
+      <div class="row">
+        <button type="button" class="btn" data-prev>Kembali</button>
+        <button type="button" class="btn primary" data-next>Lanjut</button>
+      </div>
+    </section>
+    {% endif %}{% set ns.prev = jenis %}
+    <section class="q-step q-page" data-halaman="{{ loop.index }}" data-bagian="{{ jenis }}">
+      <div class="q-page-head">
+        <span class="q-kicker">{{ nama_bagian[jenis] }}</span>
+        <h2>Seberapa sesuai pernyataan ini?</h2>
+      </div>
+      {% for g in hal.butir %}
+        <fieldset class="q-item" data-kode="{{ g.kode }}" data-bagian="{{ jenis }}">
+          <legend><span class="q-text"><span class="q-no">{{ g._no }}.</span><span>{{ g.pernyataan }}</span></span></legend>
+          <div>
+            <div class="opts">
+              {% for sk, l in likert.items() %}
+                <input type="radio" name="jawaban[{{ g.kode }}]" id="q-{{ g.kode }}-{{ sk }}" value="{{ sk }}">
+                <label for="q-{{ g.kode }}-{{ sk }}"><span class="k">{{ sk }}</span><span class="t">{{ l.ket }}</span></label>
+              {% endfor %}
+            </div>
+            <div class="q-ends" aria-hidden="true"><span>1 = {{ likert.get(1, {}).get('ket', '') }}</span><span>5 = {{ likert.get(5, {}).get('ket', '') }}</span></div>
+          </div>
+        </fieldset>
+      {% endfor %}
+      <div class="alert q-page-alert" role="alert" hidden>Masih ada pertanyaan di halaman ini yang belum dijawab.</div>
+      <div class="q-nav">
+        <button type="button" class="btn" data-prev>Kembali</button>
+        <button type="button" class="btn primary" data-next-page>Lanjut</button>
+      </div>
+    </section>
+  {% endfor %}
+
+  <!-- Langkah akhir -->
+  <section class="q-step final" data-end="1" data-bagian="akhir">
+    <h2>Semua pertanyaan sudah terjawab</h2>
+    <p class="lead">Kalau masih ragu dengan beberapa jawaban, kamu bisa kembali dan menggantinya dulu.</p>
+    <div class="alert" id="q-missing" role="alert" hidden></div>
+    <div class="row">
+      <button type="button" class="btn" data-prev>Cek lagi jawabanku</button>
+      <button type="submit" class="btn primary big">Lihat hasilku</button>
+    </div>
+  </section>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block content %}
+{# Urutan love language + nilai CF akhirnya.
+   Urutan: CF terbesar dulu. Love language yang CF-nya beda tipis dengan CF tertinggi (≤ batas selisih)
+   diurutkan dari total skor Likert. Kalau CF dan total skornya sama persis, urutan mengikuti
+   WoA, QT, AoS, PT, RG. #}
+{% macro daftar_cf(daftar, kode_set) -%}
+<ol class="rank-list">
+  {% for k in daftar %}{% set dom = k.kode in kode_set %}
+    <li{% if dom %} class="dom"{% endif %}><span>{{ k.nama }}</span><span class="rk-r">{% if dom %}<span class="tag">dominan</span>{% endif %}<span class="cf">{{ cf_tampil(k.cf) }}</span></span></li>
+  {% endfor %}
+</ol>
+{%- endmacro %}
+
+<section class="verdict{{ '' if set_a or status_a == 'seimbang' else ' single' }}">
+{% if set_a %}
+  <div class="verdict-text">
+    <p class="for">{% if nama %}Hasil tes {{ nama }}. {% endif %}{{ 'Love language dominan kamu:' if set_a | length > 1 else 'Love language kamu:' }}</p>
+    <h1{% if set_a | length > 1 %} class="multi"{% endif %}>{{ nama_set_a }}</h1>
+    {% if set_a | length == 1 %}
+      <p class="tagline">{{ ll_tagline(d.kode) }}</p>
+      <p>{{ d.deskripsi }}</p>
+    {% else %}
+      <p class="tagline">Kamu merasa disayang lewat {{ set_a | length }} cara yang sama kuatnya.</p>
+      <p>Nilai keyakinannya hampir sama, jadi semuanya dianggap dominan. Penjelasan tiap love language ada di menu <a href="{{ url_for('halaman_love_language') }}" style="color:#ff9dbd">Lima Love Language</a>.</p>
+    {% endif %}
+  </div>
+  <div>
+    <p class="bars-title">Urutan love language kamu</p>
+    {{ daftar_cf(rank, kode_set_a) }}
+  </div>
+{% else %}
+  <div class="verdict-text">
+    <h1>Hasil belum dapat disimpulkan</h1>
+    <p>{% if status_a == 'seimbang' %}Dari jawabanmu, kelima love language terlihat sama kuatnya, jadi sistem belum bisa menentukan mana yang paling kamu rasakan.{% else %}Dari jawabanmu, belum ada love language yang muncul.{% endif %}</p>
+    <p class="facts">Coba ulangi tes dan jawab sesuai yang paling kamu rasakan. Usahakan tidak menjawab semua pernyataan dengan pilihan yang sama.</p>
+    <div class="row no-print" style="margin-top:6px"><a class="btn primary" href="{{ url_for('konsultasi') }}">Ulangi tes</a></div>
+  </div>
+  {% if status_a == 'seimbang' %}
+  <div>
+    <p class="bars-title">Nilai CF tiap love language</p>
+    {{ daftar_cf(rank, []) }}
+  </div>
+  {% endif %}
+{% endif %}
+</section>
+
+<section class="panels">
+  <div class="panel">
+    <h2>Love language pasanganmu</h2>
+    {% if set_b %}
+      <p>Dari jawabanmu tentang dia, pasanganmu paling merasa disayang lewat <b>{{ nama_set_b }}</b>.</p>
+      {{ daftar_cf(ps_rank, kode_set_b) }}
+      <p class="sub">Ini tebakan dari sudut pandangmu. Supaya lebih yakin, ajak dia ikut tes juga lalu bandingkan.</p>
+    {% else %}
+      <p class="muted">{% if status_b == 'seimbang' %}Dari jawabanmu, kelima love language pasanganmu terlihat sama kuatnya, jadi belum dapat disimpulkan. Coba ulangi tes dan perhatikan lagi kebiasaan pasanganmu.{% else %}Dari jawabanmu, belum ada love language pasangan yang terlihat.{% endif %}</p>
+      {% if status_b == 'seimbang' %}{{ daftar_cf(ps_rank, []) }}{% endif %}
+    {% endif %}
+  </div>
+
+  <div class="side-stack">
+    <div class="panel">
+      <h2>Kamu dan pasangan</h2>
+      {% if c and c.pengguna_nama is defined %}
+        <p>Kamu <b>{{ gabung(c.pengguna_nama) }}</b>, pasanganmu <b>{{ gabung(c.pasangan_list) }}</b>.</p>
+        {% if c.sama %}<p class="sub">Kalian sama-sama punya {{ gabung(c.sama_nama) }}.</p>{% endif %}
+        <p>{{ c.teks }}</p>
+      {% elif c %}
+        <p>Kamu <b>{{ d.nama }}</b>, pasanganmu <b>{{ c.pasangan_nama }}</b>.</p>
+        <p>{{ c.teks }}</p>
+      {% else %}
+        <p class="muted">Kecocokan belum dapat ditentukan karena {{ 'love language kamu dan pasanganmu' if not set_a and not set_b else ('love language kamu' if not set_a else 'love language pasanganmu') }} belum dapat disimpulkan.</p>
+      {% endif %}
+    </div>
+    <div class="panel">
+      <h2>Komunikasi kalian</h2>
+      <div class="row" style="gap:14px"><span class="pill {{ kelas_pill(kom.kelas) }}">{{ kom.kelas }}</span></div>
+      <p><b>{{ kelas_teks[kom.kelas] }}.</b> {{ kom.teks }}</p>
+    </div>
+  </div>
+
+  {% if h.saran or h.penguat or h.catatan %}
+  <div class="panel wide">
+    <h2>Yang bisa kalian coba</h2>
+    <ul class="tips">
+      {% for r in h.saran %}<li><b>{{ r.judul }}</b><span>{{ r.teks }}</span></li>{% endfor %}
+      {% for r in h.penguat %}<li class="extra"><b>{{ r.kesimpulan }}</b><span>{{ r.penjelasan }}</span></li>{% endfor %}
+      {% for r in h.catatan %}<li class="warn"><b>Catatan</b><span>{{ r.teks }}</span></li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+</section>
+
+<section class="actions no-print">
+  <button class="btn" type="button" id="b-copy">Salin link hasil</button>
+  <button class="btn" type="button" onclick="window.print()">Simpan sebagai PDF</button>
+  <a class="btn primary" href="{{ url_for('konsultasi') }}">Tes lagi</a>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('b-copy').addEventListener('click', async function () {
+  try { await navigator.clipboard.writeText(location.href); this.textContent = 'Link tersalin!'; }
+  catch (e) { this.textContent = 'Gagal menyalin, salin dari address bar ya'; }
+  setTimeout(() => this.textContent = 'Salin link hasil', 2000);
+});
+</script>
+{% endblock %}
